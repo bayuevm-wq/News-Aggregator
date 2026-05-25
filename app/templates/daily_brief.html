@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Macroeconomic Briefing</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+            margin: 0;
+            padding: 0;
+            color: #1f2937;
+            -webkit-font-smoothing: antialiased;
+        }
+        .container {
+            max-width: 600px;
+            margin: 40px auto;
+            background-color: #ffffff;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e5e7eb;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+            padding: 32px 24px;
+            color: #ffffff;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
+        .header p {
+            margin: 8px 0 0 0;
+            font-size: 14px;
+            color: #bfdbfe;
+        }
+        .content {
+            padding: 24px;
+        }
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1e3a8a;
+            border-bottom: 2px solid #eff6ff;
+            padding-bottom: 8px;
+            margin-top: 24px;
+            margin-bottom: 16px;
+        }
+        .summary-card {
+            background-color: #f8fafc;
+            border-left: 4px solid #3b82f6;
+            padding: 16px;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 20px;
+        }
+        .summary-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 15px;
+            color: #0f172a;
+        }
+        .summary-card p {
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #334155;
+        }
+        .event-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .event-item {
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .event-item:last-child {
+            border-bottom: none;
+        }
+        .event-details {
+            flex-grow: 1;
+        }
+        .event-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .event-meta {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+        .badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 9999px;
+            text-transform: uppercase;
+        }
+        .badge-critical {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        .badge-high {
+            background-color: #ffedd5;
+            color: #c2410c;
+        }
+        .badge-medium {
+            background-color: #fef9c3;
+            color: #854d0e;
+        }
+        .badge-low {
+            background-color: #f3f4f6;
+            color: #4b5563;
+        }
+        .values-grid {
+            display: flex;
+            margin-top: 4px;
+            font-size: 12px;
+        }
+        .value-tag {
+            margin-right: 12px;
+        }
+        .value-tag span {
+            font-weight: 600;
+            color: #0f172a;
+        }
+        .footer {
+            background-color: #f9fafb;
+            padding: 24px;
+            text-align: center;
+            font-size: 12px;
+            color: #9ca3af;
+            border-top: 1px solid #f3f4f6;
+        }
+        .footer a {
+            color: #3b82f6;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>Daily Macroeconomic Briefing</h1>
+            <p>{{ date_str }} | Global Market Coverage</p>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- AI Summaries -->
+            <div class="section-title">Today's Summary Brief</div>
+            <div class="summary-card">
+                <h3>Executive Outlook</h3>
+                <p>{{ summary.short_summary }}</p>
+            </div>
+            
+            <div class="summary-card" style="border-left-color: #10b981;">
+                <h3>Market & Volatility Analysis</h3>
+                <p>{{ summary.market_impact }}</p>
+            </div>
+
+            <p style="font-size: 14px; line-height: 1.6; color: #4b5563;">
+                {{ summary.detailed_summary }}
+            </p>
+
+            <!-- Major Events -->
+            <div class="section-title">Key Economic Calendar Events</div>
+            {% if events %}
+            <div style="border: 1px solid #f1f5f9; border-radius: 8px; overflow: hidden;">
+                {% for event in events %}
+                <div class="event-item">
+                    <div class="event-details">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="event-title">{{ event.title }}</span>
+                            <span class="badge badge-{{ event.impact_level.lower() }}">{{ event.impact_level }}</span>
+                        </div>
+                        <div class="event-meta">
+                            {{ event.country.name }} ({{ event.currency }}) | Time: {{ event.event_time.strftime('%H:%M UTC') }}
+                        </div>
+                        <div class="values-grid">
+                            <div class="value-tag">Actual: <span>{{ event.actual or 'N/A' }}</span></div>
+                            <div class="value-tag">Forecast: <span>{{ event.forecast or 'N/A' }}</span></div>
+                            <div class="value-tag">Previous: <span>{{ event.previous or 'N/A' }}</span></div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="font-size: 14px; color: #9ca3af; font-style: italic;">No key economic events reported for this date.</p>
+            {% endif %}
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>Sent to you by the Scheduled Macroeconomic News Aggregator.</p>
+            <p>
+                To customize your filter preferences or stop receiving these alerts, 
+                please visit your subscription dashboard or <a href="{{ unsubscribe_link }}">unsubscribe here</a>.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

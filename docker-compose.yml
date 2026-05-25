@@ -1,0 +1,121 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: macro_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-news_aggregator}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-news_aggregator}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: macro_redis
+    restart: always
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: macro_mailhog
+    restart: always
+    ports:
+      - "8025:8025" # Web GUI to view caught emails
+      - "1025:1025" # SMTP server port
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: macro_web
+    restart: always
+    command: sh -c "python -m app.utils.seed && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    volumes:
+      - .:/home/app/web
+    ports:
+      - "8000:8000"
+    environment:
+      - POSTGRES_HOST=db
+      - REDIS_HOST=redis
+      - SMTP_HOST=mailhog
+      - MOCK_SCRAPER_MODE=${MOCK_SCRAPER_MODE:-true}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: macro_celery_worker
+    restart: always
+    command: celery -A app.workers.celery_app worker --loglevel=info
+    volumes:
+      - .:/home/app/web
+    environment:
+      - POSTGRES_HOST=db
+      - REDIS_HOST=redis
+      - SMTP_HOST=mailhog
+      - MOCK_SCRAPER_MODE=${MOCK_SCRAPER_MODE:-true}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery_beat:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    container_name: macro_celery_beat
+    restart: always
+    command: celery -A app.workers.celery_app beat --loglevel=info
+    volumes:
+      - .:/home/app/web
+    environment:
+      - POSTGRES_HOST=db
+      - REDIS_HOST=redis
+      - SMTP_HOST=mailhog
+      - MOCK_SCRAPER_MODE=${MOCK_SCRAPER_MODE:-true}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: macro_frontend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
+    depends_on:
+      - web
+
+volumes:
+  postgres_data:
+

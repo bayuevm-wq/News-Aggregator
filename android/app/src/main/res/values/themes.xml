@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.MacroApp" parent="Theme.Material3.Dark.NoActionBar">
+        <!-- Configure dark status bars and primary styling colors -->
+        <item name="android:statusBarColor">#060813</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
